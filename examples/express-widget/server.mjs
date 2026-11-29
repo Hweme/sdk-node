@@ -51,10 +51,13 @@ app.post(
 )
 
 // The example's own API, behind its own login. The get_invoices page tool calls it from the browser.
+// ?status=unpaid|paid|all filters them; the user always comes from the session, never from the query.
 app.get("/api/me/invoices", (request, response) => {
   const user = readSignedInUser(request)
   if (user === null) return response.status(401).json({ error: "not_signed_in" })
-  response.set("cache-control", "no-store").json({ invoices: INVOICES[user.id] ?? [] })
+  const status = request.query.status
+  const invoices = (INVOICES[user.id] ?? []).filter((invoice) => status !== "paid" && status !== "unpaid" ? true : invoice.status === status)
+  response.set("cache-control", "no-store").json({ invoices })
 })
 
 const port = Number(process.env.PORT ?? 4100)

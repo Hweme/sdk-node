@@ -55,7 +55,18 @@ On the page:
     getUserToken: () => fetch("/hweme/session", { method: "POST", credentials: "include" })
       .then((response) => (response.ok ? response.json() : null))
       .then((body) => body && body.token),
-    tools: { get_invoices: () => fetch("/api/me/invoices").then((response) => response.json()) },
+    tools: {
+      // defined once, here: the description and parameters go to the model, so write them for it
+      get_invoices: {
+        description: "The signed-in user's invoices, newest first. Use for questions about bills, payments or what they owe.",
+        parameters: {
+          type: "object",
+          properties: { status: { type: "string", enum: ["unpaid", "paid", "all"], description: "Which invoices" } },
+          required: ["status"],
+        },
+        run: (args) => fetch("/api/me/invoices?status=" + encodeURIComponent(args.status)).then((response) => response.json()),
+      },
+    },
   })
 </script>
 ```

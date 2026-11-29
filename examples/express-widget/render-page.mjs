@@ -16,8 +16,17 @@ function widgetScript({ widgetKey, apiUrl }) {
     getUserToken: () =>
       fetch("/hweme/session", { method: "POST", credentials: "same-origin" }).then((response) => (response.ok ? response.json() : null)),
     tools: {
-      // Runs here, with this page's own login; Hweme sees only the result.
-      get_invoices: () => fetch("/api/me/invoices", { credentials: "same-origin" }),
+      get_invoices: {
+        // The description and parameters go to the model: written for it, no secrets.
+        description: "The signed-in user's invoices, newest first. Use for questions about bills, payments or what they owe.",
+        parameters: {
+          type: "object",
+          properties: { status: { type: "string", enum: ["unpaid", "paid", "all"], description: "Which invoices" } },
+          required: ["status"],
+        },
+        // Runs here, with this page's own login; Hweme sees only the result.
+        run: (args) => fetch("/api/me/invoices?status=" + encodeURIComponent(args.status), { credentials: "same-origin" }),
+      },
     },
   })
 </script>`
