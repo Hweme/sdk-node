@@ -11,8 +11,9 @@ const packageDir = fileURLToPath(new URL("..", import.meta.url))
 
 function publishArgs({ channel, dryRun }) {
   const args = ["publish", "--tag", channel, "--access", "public"]
-  // Provenance is signed by the CI's OIDC identity: npm refuses it on a laptop, so it is added only in GitHub Actions.
-  if (process.env.GITHUB_ACTIONS === "true") args.push("--provenance")
+  // Provenance is signed by the CI's OIDC identity and npm accepts it only from a public repo, so the
+  // workflow opts in with NPM_PROVENANCE=true when the repo is public; a laptop or private repo skips it.
+  if (process.env.GITHUB_ACTIONS === "true" && process.env.NPM_PROVENANCE === "true") args.push("--provenance")
   if (dryRun) args.push("--dry-run")
   return args
 }
@@ -31,7 +32,7 @@ function main() {
   if (!values["skip-check"]) runCommand("npm", ["run", "release:check"], { cwd: packageDir })
   const args = publishArgs({ channel, dryRun })
   console.log(`\n${dryRun ? "Dry run: would publish" : "Publishing"} ${name}@${version} to dist-tag "${channel}" (tag ${tagFor(version)})`)
-  if (!args.includes("--provenance")) console.log("Note: no --provenance outside GitHub Actions; publish real releases from the release-node workflow.")
+  if (!args.includes("--provenance")) console.log("Note: no --provenance (only signed from a public repo in GitHub Actions).")
   runCommand("npm", args, { cwd: packageDir })
 }
 

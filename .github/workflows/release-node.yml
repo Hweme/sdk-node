@@ -75,6 +75,7 @@ jobs:
         # Trusted publishing needs no token. NPM_TOKEN is only the fallback until it is set up (README).
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_PROVENANCE: ${{ github.event.repository.visibility == 'public' }}
         run: |
           args="--channel ${{ inputs.channel }}"
           if [ "${{ inputs.dry_run }}" = "true" ]; then args="${args} --dry-run"; fi
