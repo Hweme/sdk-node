@@ -2,7 +2,7 @@
   "name": "hweme-example-express-widget",
   "private": true,
   "type": "module",
-  "description": "A tiny app with a fake login that gives its signed-in user a Hweme chat pass and a get_invoices page tool.",
+  "description": "A tiny app with a fake login that gives its signed-in user a Hweme chat pass, a get_invoices page tool and confirmed delete tools.",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.mjs"
   },

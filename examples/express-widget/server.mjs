@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url"
 import express from "express"
 import Hweme, { createExpressWidgetSessionHandler } from "@hweme/sdk"
 import { readSignedInUser, signIn, signOut } from "./fake-login.mjs"
-import { INVOICES } from "./fake-users.mjs"
+import { invoiceRoutes } from "./invoice-routes.mjs"
 import { renderPage } from "./render-page.mjs"
 
 const required = (name) => {
@@ -50,15 +50,8 @@ app.post(
   }),
 )
 
-// The example's own API, behind its own login. The get_invoices page tool calls it from the browser.
-// ?status=unpaid|paid|all filters them; the user always comes from the session, never from the query.
-app.get("/api/me/invoices", (request, response) => {
-  const user = readSignedInUser(request)
-  if (user === null) return response.status(401).json({ error: "not_signed_in" })
-  const status = request.query.status
-  const invoices = (INVOICES[user.id] ?? []).filter((invoice) => status !== "paid" && status !== "unpaid" ? true : invoice.status === status)
-  response.set("cache-control", "no-store").json({ invoices })
-})
+// The example's own API, behind its own login (invoice-routes.mjs). The page tools call it from the browser.
+app.use("/api/me/invoices", invoiceRoutes)
 
 const port = Number(process.env.PORT ?? 4100)
 app.listen(port, "127.0.0.1", () => console.log(`Example app on http://localhost:${port}`))
