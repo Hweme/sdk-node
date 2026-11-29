@@ -1,0 +1,13 @@
+{
+  "name": "hweme-example-express-widget",
+  "private": true,
+  "type": "module",
+  "description": "A tiny app with a fake login that gives its signed-in user a Hweme chat pass and a get_invoices page tool.",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.mjs"
+  },
+  "dependencies": {
+    "@hweme/sdk": "file:../..",
+    "express": "5.1.0"
+  }
+}

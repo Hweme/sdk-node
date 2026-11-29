@@ -1,0 +1,91 @@
+name: Release @hweme/sdk
+
+# Run from Actions → "Release @hweme/sdk" → Run workflow, after `npm run version:bump`, a commit and a
+# `node-vX.Y.Z[-channel.N]` tag pushed for that commit. `latest` runs only from main, after approval in
+# the npm-production environment.
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: npm dist-tag
+        type: choice
+        options: [alpha, beta, latest]
+        required: true
+      dry_run:
+        description: Pack and show what would be published, without publishing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-node
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: Check branch and tag
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: latest only from main
+        if: inputs.channel == 'latest' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Stable (latest) releases run only from main, not ${GITHUB_REF}"
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: version
+        name: Read the version and require its tag on this commit
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          tag="node-v${version}"
+          if [ "${{ inputs.dry_run }}" != "true" ] && [ "$(git rev-list -n 1 "${tag}" 2>/dev/null)" != "$(git rev-parse HEAD)" ]; then
+            echo "::error::Tag ${tag} must exist and point at this commit"
+            exit 1
+          fi
+
+  publish:
+    name: Publish ${{ inputs.channel }}${{ inputs.dry_run && ' (dry run)' || '' }}
+    needs: guard
+    runs-on: ubuntu-latest
+    # Stable releases wait for a required reviewer on the npm-production environment.
+    environment: ${{ inputs.channel == 'latest' && 'npm-production' || 'npm-prerelease' }}
+    permissions:
+      contents: write # the GitHub release
+      id-token: write # npm trusted publishing (OIDC) and provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - name: Use an npm with trusted publishing
+        run: npm install -g npm@11
+      - run: npm ci
+      - name: release:check, then publish
+        # Trusted publishing needs no token. NPM_TOKEN is only the fallback until it is set up (README).
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          args="--channel ${{ inputs.channel }}"
+          if [ "${{ inputs.dry_run }}" = "true" ]; then args="${args} --dry-run"; fi
+          npm run release:publish -- ${args}
+      - name: GitHub release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.guard.outputs.version }}
+        run: |
+          notes=$(awk -v v="## ${VERSION} " 'index($0, v) == 1 {on=1; next} /^## / && on {exit} on' CHANGELOG.md)
+          prerelease=""
+          if [ "${{ inputs.channel }}" != "latest" ]; then prerelease="--prerelease"; fi
+          gh release create "node-v${VERSION}" --title "@hweme/sdk ${VERSION}" --notes "${notes:-See CHANGELOG.md}" --verify-tag ${prerelease}

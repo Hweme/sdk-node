@@ -17,7 +17,7 @@ Node.js 20 or later. One runtime dependency: axios.
 ```ts
 import Hweme, { createExpressWidgetSessionHandler } from "@hweme/sdk"
 
-const hweme = new Hweme() // reads HWEME_API_KEY (sk_live_… or sk_test_…)
+const hweme = new Hweme() // reads HWEME_API_KEY (hw_live_… or hw_test_…)
 
 // The route your page's getUserToken calls. The user comes from YOUR session, never the request body.
 app.post(
@@ -123,7 +123,7 @@ npm run release:check  # lint, typecheck, tests, build, package checks: what CI 
 
 ```bash
 HWEME_TEST_API_URL=http://localhost:3000 \
-HWEME_TEST_API_KEY=sk_test_… \
+HWEME_TEST_API_KEY=hw_test_… \
 HWEME_TEST_WIDGET_ID=wgt_… \
 npm run test:integration
 ```
@@ -150,7 +150,7 @@ npm run version:bump -- promote                      # 0.2.0-beta.3 → 0.2.0
 npm run version:bump -- patch|minor|major            # stable bumps
 ```
 
-`version:bump` updates `package.json`, `src/version.ts` and `CHANGELOG.md` (a dated section from the
+`version:bump` updates `package.json` (the only place the version is written; the build injects it) and `CHANGELOG.md` (a dated section from the
 commits since the last `node-v*` tag) and prints the tag. It never commits or tags.
 
 `npm run release:publish -- --channel alpha|beta|latest [--dry-run]` refuses a version that doesn't
