@@ -2,7 +2,7 @@
 // npm run version:bump -- patch|minor|major
 // npm run version:bump -- prerelease --channel alpha|beta
 // npm run version:bump -- promote
-// Updates package.json (the only place the version is written) and CHANGELOG.md. Never commits or tags: it prints the tag to create.
+// Updates package.json (the only place the version is written) and CHANGELOG.md. Never commits or tags: the release workflow tags.
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { parseArgs } from "node:util"
@@ -36,7 +36,7 @@ function main() {
   const date = new Date().toISOString().slice(0, 10)
   writeChangelog(changelogSection({ version, date, subjects: commitSubjectsSinceLastTag() }))
   console.log(`Version ${version} (package.json and CHANGELOG.md updated).`)
-  console.log(`Review CHANGELOG.md, then commit and tag it yourself:\n  git tag ${tagFor(version)}`)
+  console.log(`Review CHANGELOG.md, then commit and push. The release workflow creates ${tagFor(version)}.`)
 }
 
 try {

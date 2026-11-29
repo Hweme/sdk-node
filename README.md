@@ -162,18 +162,18 @@ npm run version:bump -- patch|minor|major            # stable bumps
 ```
 
 `version:bump` updates `package.json` (the only place the version is written; the build injects it) and `CHANGELOG.md` (a dated section from the
-commits since the last `node-v*` tag) and prints the tag. It never commits or tags.
+commits since the last `node-v*` tag) It never commits or tags; the release workflow creates the tag.
 
 `npm run release:publish -- --channel alpha|beta|latest [--dry-run]` refuses a version that doesn't
 match the channel (a prerelease can't go to `latest`, an alpha can't go to `beta`), runs
 `release:check`, then runs `npm publish --tag <channel> --access public`, adding `--provenance` in
-GitHub Actions (npm can sign provenance only there). Real releases go through the workflow.
+GitHub Actions when the repo is public (npm signs provenance only there). Real releases go through the workflow.
 
 ### The release recipe
 
 1. `npm run version:bump -- prerelease --channel beta` (or `promote`, `patch`…), and review `CHANGELOG.md`.
 2. `npm run release:check`.
-3. Commit, `git tag node-v<version>`, push the commit and the tag.
+3. Commit and push. No tag: the workflow creates `node-v<version>` after npm accepts the publish.
 4. Actions → **Release @hweme/sdk** → channel, dry run on: check the output.
 5. Run it again with dry run off (`latest`: from `main`, then approve it in `npm-production`).
 
@@ -182,9 +182,9 @@ GitHub Actions (npm can sign provenance only there). Real releases go through th
 - [`ci.yml`](.github/workflows/ci.yml): pull requests and pushes to `main`. Lint, typecheck, unit
   tests, build and package checks on Node 20, 22 and 24.
 - [`release-node.yml`](.github/workflows/release-node.yml): run by hand with `channel` and `dry_run`.
-  Checks that `latest` runs from `main` and that the version's tag is on the commit, runs
-  `release:publish` (which runs `release:check`), and creates the GitHub release from the tag
-  (marked pre-release for alpha and beta). `latest` runs in the `npm-production` environment, which
+  Checks that `latest` runs from `main` and that the version's tag isn't already on another
+  commit, runs `release:publish` (which runs `release:check`), then creates the GitHub release and
+  its `node-v<version>` tag on the released commit (marked pre-release for alpha and beta). `latest` runs in the `npm-production` environment, which
   needs an approval; alpha and beta in `npm-prerelease` (no approval).
 - Every action is pinned to a full commit SHA.
 

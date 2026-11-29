@@ -1,8 +1,8 @@
 name: Release @hweme/sdk
 
-# Run from Actions → "Release @hweme/sdk" → Run workflow, after `npm run version:bump`, a commit and a
-# `node-vX.Y.Z[-channel.N]` tag pushed for that commit. `latest` runs only from main, after approval in
-# the npm-production environment.
+# Run from Actions → "Release @hweme/sdk" → Run workflow, after `npm run version:bump` is committed and
+# pushed. After npm accepts the publish, the GitHub release creates the `node-vX.Y.Z[-channel.N]` tag on
+# the released commit. `latest` runs only from main, after approval in the npm-production environment.
 on:
   workflow_dispatch:
     inputs:
@@ -40,13 +40,14 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - id: version
-        name: Read the version and require its tag on this commit
+        name: Read the version and refuse a tag already on another commit
         run: |
           version=$(node -p "require('./package.json').version")
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           tag="node-v${version}"
-          if [ "${{ inputs.dry_run }}" != "true" ] && [ "$(git rev-list -n 1 "${tag}" 2>/dev/null)" != "$(git rev-parse HEAD)" ]; then
-            echo "::error::Tag ${tag} must exist and point at this commit"
+          tagged=$(git rev-list -n 1 "${tag}" 2>/dev/null || true)
+          if [ -n "${tagged}" ] && [ "${tagged}" != "$(git rev-parse HEAD)" ]; then
+            echo "::error::Tag ${tag} already points at another commit; bump the version first"
             exit 1
           fi
 
@@ -80,7 +81,7 @@ jobs:
           args="--channel ${{ inputs.channel }}"
           if [ "${{ inputs.dry_run }}" = "true" ]; then args="${args} --dry-run"; fi
           npm run release:publish -- ${args}
-      - name: GitHub release
+      - name: GitHub release (creates the tag on this commit)
         if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -89,4 +90,4 @@ jobs:
           notes=$(awk -v v="## ${VERSION} " 'index($0, v) == 1 {on=1; next} /^## / && on {exit} on' CHANGELOG.md)
           prerelease=""
           if [ "${{ inputs.channel }}" != "latest" ]; then prerelease="--prerelease"; fi
-          gh release create "node-v${VERSION}" --title "@hweme/sdk ${VERSION}" --notes "${notes:-See CHANGELOG.md}" --verify-tag ${prerelease}
+          gh release create "node-v${VERSION}" --title "@hweme/sdk ${VERSION}" --notes "${notes:-See CHANGELOG.md}" --target "${GITHUB_SHA}" ${prerelease}
