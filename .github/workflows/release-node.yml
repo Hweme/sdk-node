@@ -2,7 +2,7 @@ name: Release @hweme/sdk
 
 # Run from Actions → "Release @hweme/sdk" → Run workflow, after `npm run version:bump` is committed and
 # pushed. After npm accepts the publish, the GitHub release creates the `node-vX.Y.Z[-channel.N]` tag on
-# the released commit. `latest` runs only from main, after approval in the npm-production environment.
+# the released commit. `latest` runs only from master, after approval in the npm-production environment.
 on:
   workflow_dispatch:
     inputs:
@@ -30,10 +30,10 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - name: latest only from main
-        if: inputs.channel == 'latest' && github.ref != 'refs/heads/main'
+      - name: latest only from master
+        if: inputs.channel == 'latest' && github.ref != 'refs/heads/master'
         run: |
-          echo "::error::Stable (latest) releases run only from main, not ${GITHUB_REF}"
+          echo "::error::Stable (latest) releases run only from master, not ${GITHUB_REF}"
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

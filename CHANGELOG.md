@@ -2,6 +2,14 @@
 
 All notable changes to `@hweme/sdk`.
 
+## 0.1.0-alpha.1 (2026-11-30)
+
+First published release; `0.1.0-alpha.0` was withdrawn. Same features as below.
+
+### Other
+
+- `package.json` names the GitHub repository, so npm can verify the signed provenance.
+
 ## 0.1.0-alpha.0 (2026-11-29)
 
 ### Features

@@ -1,10 +1,17 @@
 {
   "name": "@hweme/sdk",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0-alpha.1",
   "description": "Hweme's server-side Node.js client: chat passes for the web widget's signed-in users.",
   "license": "UNLICENSED",
   "author": "Hweme",
   "homepage": "https://hweme.com/docs/node-sdk",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hweme/sdk-node.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Hweme/sdk-node/issues"
+  },
   "keywords": [
     "hweme",
     "ai-agents",

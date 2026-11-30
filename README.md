@@ -175,14 +175,14 @@ GitHub Actions when the repo is public (npm signs provenance only there). Real r
 2. `npm run release:check`.
 3. Commit and push. No tag: the workflow creates `node-v<version>` after npm accepts the publish.
 4. Actions → **Release @hweme/sdk** → channel, dry run on: check the output.
-5. Run it again with dry run off (`latest`: from `main`, then approve it in `npm-production`).
+5. Run it again with dry run off (`latest`: from `master`, then approve it in `npm-production`).
 
 ### GitHub Actions
 
-- [`ci.yml`](.github/workflows/ci.yml): pull requests and pushes to `main`. Lint, typecheck, unit
+- [`ci.yml`](.github/workflows/ci.yml): pull requests and pushes to `master`. Lint, typecheck, unit
   tests, build and package checks on Node 20, 22 and 24.
 - [`release-node.yml`](.github/workflows/release-node.yml): run by hand with `channel` and `dry_run`.
-  Checks that `latest` runs from `main` and that the version's tag isn't already on another
+  Checks that `latest` runs from `master` and that the version's tag isn't already on another
   commit, runs `release:publish` (which runs `release:check`), then creates the GitHub release and
   its `node-v<version>` tag on the released commit (marked pre-release for alpha and beta). `latest` runs in the `npm-production` environment, which
   needs an approval; alpha and beta in `npm-prerelease` (no approval).
@@ -191,10 +191,10 @@ GitHub Actions when the repo is public (npm signs provenance only there). Real r
 ### One-time setup (by hand)
 
 1. **npm org**: create (claim) the `@hweme` organisation on npmjs.com, with 2FA required for members.
-2. **GitHub repo**: create `Hweme/sdk-node` (private is fine) and push `main`. This repo holds only the
+2. **GitHub repo**: create `Hweme/sdk-node` (private is fine) and push `master`. This repo holds only the
    Node SDK; every SDK has its own repo.
 3. **Environments**: Settings → Environments → `npm-production` with a required reviewer and
-   "Deployment branches: main only"; `npm-prerelease` with no rules.
+   "Deployment branches: master only"; `npm-prerelease` with no rules.
 4. **Trusted publishing** (preferred, no token): on npmjs.com, package `@hweme/sdk` → Settings →
    Trusted publishing → GitHub Actions: organisation `Hweme`, repository `sdk-node`, workflow
    `release-node.yml`. npm allows this only once the package exists, so the **first** publish needs the
