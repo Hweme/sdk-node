@@ -22,6 +22,7 @@ export type { ExpressLikeRequest, ExpressLikeResponse } from "./handler/create-e
 export { createWidgetSessionHandler } from "./handler/create-widget-session-handler.js"
 export type { SignedInUser, WidgetSessionHandlerOptions } from "./handler/widget-session-handler-types.js"
 export type { RequestOptions } from "./http/request-types.js"
+export type { Call, CallDirection, CallVariables, CreateCallParams } from "./resources/call-types.js"
 export type {
   CreateWidgetSessionParams,
   RevokeWidgetSessionsParams,
