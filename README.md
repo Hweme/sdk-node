@@ -104,6 +104,7 @@ details in the page.
 | `widgetSessions.create({ widgetId, user: { id, name?, email? }, context?, expiresIn? })` | `POST /v1/widget-sessions` → `{ id, token, widgetId, user, context, expiresAt, createdAt }` |
 | `widgetSessions.revoke({ userId, widgetId? })`                  | `POST /v1/widget-sessions/revoke` → `{ userId, widgetId, revokedCount }` |
 | `calls.create({ agentId, fromLineId, to? \| personId?, variables? })` | `POST /v1/calls` → `Call` (`ringing`): rings a real phone now with a published voice agent |
+| `webhooks.verify({ payload, signature, secret, toleranceSeconds? })` | none: checks a webhook's `Hweme-Signature` and returns its body (see below) |
 | `calls.retrieve(callId)`                                        | `GET /v1/calls/{callId}` → `Call` (`{ id, conversationId, direction, status, agentId, from, to, ringingAt, startedAt, endedAt, durationSec, endReason, outcome, createdAt }`) |
 
 `calls.create` always sends an `Idempotency-Key` (yours, or one it makes), and its own retries reuse
@@ -119,7 +120,35 @@ an optional last argument `{ idempotencyKey?, timeoutMs?, maxRetries?, signal? }
 Errors are `HwemeError` subclasses with `status`, `code`, `message`, `param` and `requestId`:
 `InvalidRequestError` (400/422 and refused input), `AuthenticationError` (401), `PermissionError` (403),
 `NotFoundError` (404), `ConflictError` (409), `RateLimitError` (429, `retryAfterMs`), `APIError` (5xx),
-`APIConnectionError` and `APITimeoutError` (no answer), `HwemeConfigurationError` (bad setup).
+`APIConnectionError` and `APITimeoutError` (no answer), `HwemeConfigurationError` (bad setup),
+`WebhookSignatureError` (a webhook that failed `webhooks.verify`). No error carries the request, and
+secret-shaped values in a message (`hw_live_…`, `wst_…`, `whsec_…`, `Bearer …`) are replaced with
+`[redacted]`, even if a server echoed one.
+
+### Verifying webhooks
+
+Every webhook Hweme sends carries `Hweme-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256>`. Check it
+before you trust the body, over the **raw** body (before JSON parsing):
+
+```ts
+app.post("/hweme/webhooks", express.raw({ type: "application/json" }), (req, res) => {
+  try {
+    const event = hweme.webhooks.verify({
+      payload: req.body, // Buffer
+      signature: req.headers["hweme-signature"],
+      secret: process.env.HWEME_WEBHOOK_SECRET, // whsec_…; during a rotation pass [newSecret, oldSecret]
+    })
+    // handle event, then answer 2xx quickly
+    res.sendStatus(204)
+  } catch {
+    res.sendStatus(400)
+  }
+})
+```
+
+It compares in constant time, refuses a timestamp more than 5 minutes off (`toleranceSeconds`), so a
+captured delivery can't be replayed later, and returns the parsed body. `verifyWebhookSignature` is the
+same function without a client (no API key needed).
 
 ## Develop
 
