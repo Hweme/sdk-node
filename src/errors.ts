@@ -1,3 +1,5 @@
+import { redactSecrets } from "./redact-secrets.js"
+
 /** Fields every Hweme error carries. `status` is undefined when no response arrived. */
 export interface HwemeErrorFields {
   message: string
@@ -8,7 +10,10 @@ export interface HwemeErrorFields {
   requestId?: string | undefined
 }
 
-/** Base class of every error the SDK throws. Never carries the API key or a chat pass. */
+/**
+ * Base class of every error the SDK throws. Never carries the API key or a chat pass: the request is
+ * never attached, and secret-shaped values in a message (even one echoed by a server) are redacted.
+ */
 export class HwemeError extends Error {
   readonly status: number | undefined
   readonly code: string
@@ -17,12 +22,12 @@ export class HwemeError extends Error {
   readonly requestId: string | undefined
 
   constructor(fields: HwemeErrorFields) {
-    super(fields.message)
+    super(redactSecrets(fields.message))
     this.name = new.target.name
     this.status = fields.status
     this.code = fields.code ?? "unknown_error"
     this.type = fields.type
-    this.param = fields.param ?? null
+    this.param = fields.param === undefined || fields.param === null ? null : redactSecrets(fields.param)
     this.requestId = fields.requestId
   }
 }
@@ -63,3 +68,6 @@ export class APITimeoutError extends APIConnectionError {}
 
 /** The SDK was used where it must not be: a browser, or with a publishable key. */
 export class HwemeConfigurationError extends HwemeError {}
+
+/** A webhook whose `Hweme-Signature` is missing, malformed, too old or doesn't match. Answer it 400. */
+export class WebhookSignatureError extends HwemeError {}
