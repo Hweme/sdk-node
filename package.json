@@ -1,7 +1,7 @@
 {
   "name": "@hweme/sdk",
   "version": "0.1.0-alpha.1",
-  "description": "Hweme's server-side Node.js client: chat passes for the web widget's signed-in users.",
+  "description": "Hweme's server-side Node.js client: outbound calls, and chat passes for the web widget's signed-in users.",
   "license": "UNLICENSED",
   "author": "Hweme",
   "homepage": "https://hweme.com/docs/node-sdk",

@@ -2,6 +2,16 @@
 
 All notable changes to `@hweme/sdk`.
 
+## Unreleased
+
+### Features
+
+- `calls.create` (`POST /v1/calls`) and `calls.retrieve` (`GET /v1/calls/{callId}`): place outbound calls with a published voice agent and read any call back. Inputs are checked against the API's limits before sending; retries reuse one `Idempotency-Key`, which the API now honours, so a call never rings twice.
+
+### Other
+
+- The `examples/express-widget` app is version-controlled (its `.env` stays ignored), so the README's link works.
+
 ## 0.1.0-alpha.1 (2026-11-30)
 
 First published release; `0.1.0-alpha.0` was withdrawn. Same features as below.
