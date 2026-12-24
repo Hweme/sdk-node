@@ -1,10 +1,16 @@
 # @hweme/sdk
 
+Hweme's Node.js client, **for your server only**. It gives the Hweme web widget's **signed-in users**
+a chat pass, so the widget knows which of your users is chatting and can run your page tools with
+their own login (Hweme never sees that login), and it verifies the webhooks Hweme sends you.
+
+<!-- Voice on hold (hweme-2 docs/voice-on-hold.md). When calls launch, put back this intro:
 Hweme's Node.js client, **for your server only**. It does two jobs:
 
 - gives the Hweme web widget's **signed-in users** a chat pass, so the widget knows which of your users
   is chatting and can run your page tools with their own login (Hweme never sees that login);
 - places **outbound calls** with your published voice agents and reads calls back (`hweme.calls`).
+-->
 
 Proprietary software (see [LICENSE](LICENSE)); published to npm, not open source.
 
@@ -103,8 +109,13 @@ details in the page.
 | --------------------------------------------------------------- | ----------------------------------- |
 | `widgetSessions.create({ widgetId, user: { id, name?, email? }, context?, expiresIn? })` | `POST /v1/widget-sessions` → `{ id, token, widgetId, user, context, expiresAt, createdAt }` |
 | `widgetSessions.revoke({ userId, widgetId? })`                  | `POST /v1/widget-sessions/revoke` → `{ userId, widgetId, revokedCount }` |
-| `calls.create({ agentId, fromLineId, to? \| personId?, variables? })` | `POST /v1/calls` → `Call` (`ringing`): rings a real phone now with a published voice agent |
 | `webhooks.verify({ payload, signature, secret, toleranceSeconds? })` | none: checks a webhook's `Hweme-Signature` and returns its body (see below) |
+
+<!-- Voice on hold (hweme-2 docs/voice-on-hold.md): `hweme.calls` is in the package but the API answers
+404 voice_unavailable until calls launch. Then put these rows back in the table above (calls.create after
+widgetSessions.revoke, calls.retrieve after webhooks.verify) and this paragraph here:
+
+| `calls.create({ agentId, fromLineId, to? \| personId?, variables? })` | `POST /v1/calls` → `Call` (`ringing`): rings a real phone now with a published voice agent |
 | `calls.retrieve(callId)`                                        | `GET /v1/calls/{callId}` → `Call` (`{ id, conversationId, direction, status, agentId, from, to, ringingAt, startedAt, endedAt, durationSec, endReason, outcome, createdAt }`) |
 
 `calls.create` always sends an `Idempotency-Key` (yours, or one it makes), and its own retries reuse
@@ -112,6 +123,7 @@ it: the API answers a retry with the call already placed, so a timeout never rin
 `{ idempotencyKey }` (8–100 characters of `A–Z a–z 0–9 _ -`) to make your own retries safe as well.
 Every call passes Hweme's compliance gate first; a refusal is a `ConflictError` with the gate's `code`
 (`dnc_listed`, `outside_calling_hours`, `concurrency_limit`…).
+-->
 
 Fields and limits are the API's (`expiresIn` is its `expires_in`, 300–3600 s); the SDK checks them
 before sending, and refuses unknown fields so a typo fails instead of being dropped. Every method takes
