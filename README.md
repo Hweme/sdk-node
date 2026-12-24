@@ -1,10 +1,16 @@
 # @hweme/sdk
 
+Hweme's Node.js client, **for your server only**. It gives the Hweme web widget's **signed-in users**
+a chat pass, so the widget knows which of your users is chatting and can run your page tools with
+their own login (Hweme never sees that login), and it verifies the webhooks Hweme sends you.
+
+<!-- Voice on hold (hweme-2 docs/voice-on-hold.md). When calls launch, put back this intro:
 Hweme's Node.js client, **for your server only**. It does two jobs:
 
 - gives the Hweme web widget's **signed-in users** a chat pass, so the widget knows which of your users
   is chatting and can run your page tools with their own login (Hweme never sees that login);
 - places **outbound calls** with your published voice agents and reads calls back (`hweme.calls`).
+-->
 
 Proprietary software (see [LICENSE](LICENSE)); published to npm, not open source.
 
@@ -103,6 +109,12 @@ details in the page.
 | --------------------------------------------------------------- | ----------------------------------- |
 | `widgetSessions.create({ widgetId, user: { id, name?, email? }, context?, expiresIn? })` | `POST /v1/widget-sessions` → `{ id, token, widgetId, user, context, expiresAt, createdAt }` |
 | `widgetSessions.revoke({ userId, widgetId? })`                  | `POST /v1/widget-sessions/revoke` → `{ userId, widgetId, revokedCount }` |
+| `webhooks.verify({ payload, signature, secret, toleranceSeconds? })` | none: checks a webhook's `Hweme-Signature` and returns its body (see below) |
+
+<!-- Voice on hold (hweme-2 docs/voice-on-hold.md): `hweme.calls` is in the package but the API answers
+404 voice_unavailable until calls launch. Then put these rows back in the table above (calls.create after
+widgetSessions.revoke, calls.retrieve after webhooks.verify) and this paragraph here:
+
 | `calls.create({ agentId, fromLineId, to? \| personId?, variables? })` | `POST /v1/calls` → `Call` (`ringing`): rings a real phone now with a published voice agent |
 | `calls.retrieve(callId)`                                        | `GET /v1/calls/{callId}` → `Call` (`{ id, conversationId, direction, status, agentId, from, to, ringingAt, startedAt, endedAt, durationSec, endReason, outcome, createdAt }`) |
 
@@ -111,6 +123,7 @@ it: the API answers a retry with the call already placed, so a timeout never rin
 `{ idempotencyKey }` (8–100 characters of `A–Z a–z 0–9 _ -`) to make your own retries safe as well.
 Every call passes Hweme's compliance gate first; a refusal is a `ConflictError` with the gate's `code`
 (`dnc_listed`, `outside_calling_hours`, `concurrency_limit`…).
+-->
 
 Fields and limits are the API's (`expiresIn` is its `expires_in`, 300–3600 s); the SDK checks them
 before sending, and refuses unknown fields so a typo fails instead of being dropped. Every method takes
@@ -119,7 +132,35 @@ an optional last argument `{ idempotencyKey?, timeoutMs?, maxRetries?, signal? }
 Errors are `HwemeError` subclasses with `status`, `code`, `message`, `param` and `requestId`:
 `InvalidRequestError` (400/422 and refused input), `AuthenticationError` (401), `PermissionError` (403),
 `NotFoundError` (404), `ConflictError` (409), `RateLimitError` (429, `retryAfterMs`), `APIError` (5xx),
-`APIConnectionError` and `APITimeoutError` (no answer), `HwemeConfigurationError` (bad setup).
+`APIConnectionError` and `APITimeoutError` (no answer), `HwemeConfigurationError` (bad setup),
+`WebhookSignatureError` (a webhook that failed `webhooks.verify`). No error carries the request, and
+secret-shaped values in a message (`hw_live_…`, `wst_…`, `whsec_…`, `Bearer …`) are replaced with
+`[redacted]`, even if a server echoed one.
+
+### Verifying webhooks
+
+Every webhook Hweme sends carries `Hweme-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256>`. Check it
+before you trust the body, over the **raw** body (before JSON parsing):
+
+```ts
+app.post("/hweme/webhooks", express.raw({ type: "application/json" }), (req, res) => {
+  try {
+    const event = hweme.webhooks.verify({
+      payload: req.body, // Buffer
+      signature: req.headers["hweme-signature"],
+      secret: process.env.HWEME_WEBHOOK_SECRET, // whsec_…; during a rotation pass [newSecret, oldSecret]
+    })
+    // handle event, then answer 2xx quickly
+    res.sendStatus(204)
+  } catch {
+    res.sendStatus(400)
+  }
+})
+```
+
+It compares in constant time, refuses a timestamp more than 5 minutes off (`toleranceSeconds`), so a
+captured delivery can't be replayed later, and returns the parsed body. `verifyWebhookSignature` is the
+same function without a client (no API key needed).
 
 ## Develop
 
